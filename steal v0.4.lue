@@ -1,0 +1,644 @@
+-- KIRO IceHub Clone UI for Steal a Brainrot
+-- Dark theme, tabbed interface, circular toggles
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+local hrp = character:WaitForChild("HumanoidRootPart")
+
+-- ============================================
+-- CONFIGURATION
+-- ============================================
+
+local Config = {
+    -- Main
+    AutoSteal = false,
+    BoogieFloat = false,
+    Aimbot = false,
+    SpeedHack = false,
+    FloorSteal = false,
+    
+    -- Visuals
+    PlayerESP = false,
+    BrainrotESP = false,
+    ItemESP = false,
+    Chams = false,
+    Tracers = false,
+    
+    -- Misc
+    AntiFling = false,
+    GodMode = false,
+    AntiAFK = false,
+    NoClip = false,
+    InfiniteJump = false,
+    
+    -- Settings
+    SpeedValue = 60,
+    JumpValue = 100,
+    ESPDistance = 500,
+    ThemeColor = Color3.fromRGB(70, 130, 255),
+    
+    -- Binds
+    ToggleKey = Enum.KeyCode.RightShift
+}
+
+-- ============================================
+-- UI CREATION
+-- ============================================
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "IceHub_Clone"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = game.CoreGui
+
+-- Main Container
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 320, 0, 480)
+MainFrame.Position = UDim2.new(0.5, -160, 0.5, -240)
+MainFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+MainFrame.BorderSizePixel = 0
+MainFrame.Parent = ScreenGui
+
+local MainCorner = Instance.new("UICorner")
+MainCorner.CornerRadius = UDim.new(0, 10)
+MainCorner.Parent = MainFrame
+
+-- Header (discord.gg/icehub)
+local Header = Instance.new("Frame")
+Header.Size = UDim2.new(1, 0, 0, 40)
+Header.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+Header.BorderSizePixel = 0
+Header.Parent = MainFrame
+
+local HeaderCorner = Instance.new("UICorner")
+HeaderCorner.CornerRadius = UDim.new(0, 10)
+HeaderCorner.Parent = Header
+
+local HeaderFix = Instance.new("Frame")
+HeaderFix.Size = UDim2.new(1, 0, 0, 10)
+HeaderFix.Position = UDim2.new(0, 0, 1, -10)
+HeaderFix.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+HeaderFix.BorderSizePixel = 0
+HeaderFix.Parent = Header
+
+local HeaderText = Instance.new("TextLabel")
+HeaderText.Size = UDim2.new(1, -20, 1, 0)
+HeaderText.Position = UDim2.new(0, 10, 0, 0)
+HeaderText.BackgroundTransparency = 1
+HeaderText.Text = "discord.gg/icehub"
+HeaderText.TextColor3 = Color3.fromRGB(150, 150, 170)
+HeaderText.TextSize = 13
+HeaderText.Font = Enum.Font.Gotham
+HeaderText.TextXAlignment = Enum.TextXAlignment.Left
+HeaderText.Parent = Header
+
+-- Tab Bar
+local TabBar = Instance.new("Frame")
+TabBar.Size = UDim2.new(1, 0, 0, 35)
+TabBar.Position = UDim2.new(0, 0, 0, 40)
+TabBar.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+TabBar.BorderSizePixel = 0
+TabBar.Parent = MainFrame
+
+local TabBarFix = Instance.new("Frame")
+TabBarFix.Size = UDim2.new(1, 0, 0, 10)
+TabBarFix.Position = UDim2.new(0, 0, 1, -10)
+TabBarFix.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+TabBarFix.BorderSizePixel = 0
+TabBarFix.Parent = TabBar
+
+local TabContainer = Instance.new("Frame")
+TabContainer.Size = UDim2.new(1, -20, 1, 0)
+TabContainer.Position = UDim2.new(0, 10, 0, 0)
+TabContainer.BackgroundTransparency = 1
+TabContainer.Parent = TabBar
+
+local TabLayout = Instance.new("UIListLayout")
+TabLayout.FillDirection = Enum.FillDirection.Horizontal
+TabLayout.Padding = UDim.new(0, 8)
+TabLayout.Parent = TabContainer
+
+-- Content Area
+local ContentArea = Instance.new("Frame")
+ContentArea.Size = UDim2.new(1, -20, 1, -95)
+ContentArea.Position = UDim2.new(0, 10, 0, 85)
+ContentArea.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+ContentArea.BorderSizePixel = 0
+ContentArea.Parent = MainFrame
+
+local ContentCorner = Instance.new("UICorner")
+ContentCorner.CornerRadius = UDim.new(0, 8)
+ContentCorner.Parent = ContentArea
+
+-- Tab Pages
+local TabPages = {}
+local activeTab = nil
+
+local function CreateTab(name)
+    local TabBtn = Instance.new("TextButton")
+    TabBtn.Size = UDim2.new(0, 0, 1, -4)
+    TabBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+    TabBtn.Text = name
+    TabBtn.TextColor3 = Color3.fromRGB(180, 180, 200)
+    TabBtn.TextSize = 12
+    TabBtn.Font = Enum.Font.GothamBold
+    TabBtn.AutoButtonColor = false
+    TabBtn.Parent = TabContainer
+    
+    local TabBtnCorner = Instance.new("UICorner")
+    TabBtnCorner.CornerRadius = UDim.new(0, 6)
+    TabBtnCorner.Parent = TabBtn
+    
+    local Page = Instance.new("ScrollingFrame")
+    Page.Size = UDim2.new(1, -10, 1, -10)
+    Page.Position = UDim2.new(0, 5, 0, 5)
+    Page.BackgroundTransparency = 1
+    Page.BorderSizePixel = 0
+    Page.ScrollBarThickness = 3
+    Page.ScrollBarImageColor3 = Color3.fromRGB(70, 130, 255)
+    Page.CanvasSize = UDim2.new(0, 0, 0, 0)
+    Page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    Page.Visible = false
+    Page.Parent = ContentArea
+    
+    local PageLayout = Instance.new("UIListLayout")
+    PageLayout.Padding = UDim.new(0, 4)
+    PageLayout.Parent = Page
+    
+    TabPages[name] = {Button = TabBtn, Page = Page}
+    
+    TabBtn.MouseButton1Click:Connect(function()
+        -- Deactivate all
+        for tabName, tabData in pairs(TabPages) do
+            tabData.Page.Visible = false
+            tabData.Button.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+            tabData.Button.TextColor3 = Color3.fromRGB(180, 180, 200)
+        end
+        -- Activate this
+        Page.Visible = true
+        TabBtn.BackgroundColor3 = Config.ThemeColor
+        TabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        activeTab = name
+    end)
+    
+    return Page
+end
+
+-- ============================================
+-- COMPONENTS
+-- ============================================
+
+-- Circular Toggle
+local function CreateCircularToggle(parent, name, default, callback)
+    local Frame = Instance.new("Frame")
+    Frame.Size = UDim2.new(1, 0, 0, 40)
+    Frame.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+    Frame.BorderSizePixel = 0
+    Frame.Parent = parent
+    
+    local FrameCorner = Instance.new("UICorner")
+    FrameCorner.CornerRadius = UDim.new(0, 6)
+    FrameCorner.Parent = Frame
+    
+    local NameLabel = Instance.new("TextLabel")
+    NameLabel.Size = UDim2.new(1, -50, 1, 0)
+    NameLabel.Position = UDim2.new(0, 12, 0, 0)
+    NameLabel.BackgroundTransparency = 1
+    NameLabel.Text = name
+    NameLabel.TextColor3 = Color3.fromRGB(220, 220, 230)
+    NameLabel.TextSize = 13
+    NameLabel.Font = Enum.Font.Gotham
+    NameLabel.TextXAlignment = Enum.TextXAlignment.Left
+    NameLabel.Parent = Frame
+    
+    -- Circular Toggle Button
+    local ToggleBtn = Instance.new("TextButton")
+    ToggleBtn.Size = UDim2.new(0, 28, 0, 28)
+    ToggleBtn.Position = UDim2.new(1, -38, 0.5, -14)
+    ToggleBtn.BackgroundColor3 = default and Config.ThemeColor or Color3.fromRGB(50, 50, 60)
+    ToggleBtn.Text = ""
+    ToggleBtn.AutoButtonColor = false
+    ToggleBtn.Parent = Frame
+    
+    local ToggleCircle = Instance.new("UICorner")
+    ToggleCircle.CornerRadius = UDim.new(1, 0)
+    ToggleCircle.Parent = ToggleBtn
+    
+    -- Inner dot
+    local Dot = Instance.new("Frame")
+    Dot.Size = UDim2.new(0, 10, 0, 10)
+    Dot.Position = UDim2.new(0.5, -5, 0.5, -5)
+    Dot.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+    Dot.BorderSizePixel = 0
+    Dot.Parent = ToggleBtn
+    
+    local DotCorner = Instance.new("UICorner")
+    DotCorner.CornerRadius = UDim.new(1, 0)
+    DotCorner.Parent = Dot
+    
+    local enabled = default
+    ToggleBtn.MouseButton1Click:Connect(function()
+        enabled = not enabled
+        ToggleBtn.BackgroundColor3 = enabled and Config.ThemeColor or Color3.fromRGB(50, 50, 60)
+        callback(enabled)
+    end)
+end
+
+-- Action Button (Instant Cloner style)
+local function CreateActionButton(parent, name, callback)
+    local Btn = Instance.new("TextButton")
+    Btn.Size = UDim2.new(1, 0, 0, 38)
+    Btn.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+    Btn.Text = name
+    Btn.TextColor3 = Color3.fromRGB(220, 220, 230)
+    Btn.TextSize = 13
+    Btn.Font = Enum.Font.GothamBold
+    Btn.AutoButtonColor = false
+    Btn.Parent = parent
+    
+    local BtnCorner = Instance.new("UICorner")
+    BtnCorner.CornerRadius = UDim.new(0, 6)
+    BtnCorner.Parent = Btn
+    
+    Btn.MouseButton1Click:Connect(function()
+        callback()
+    end)
+    
+    -- Hover effect
+    Btn.MouseEnter:Connect(function()
+        Btn.BackgroundColor3 = Color3.fromRGB(45, 45, 60)
+    end)
+    Btn.MouseLeave:Connect(function()
+        Btn.BackgroundColor3 = Color3.fromRGB(35, 35, 45)
+    end)
+end
+
+-- Slider
+local function CreateSlider(parent, name, min, max, default, callback)
+    local Frame = Instance.new("Frame")
+    Frame.Size = UDim2.new(1, 0, 0, 50)
+    Frame.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+    Frame.BorderSizePixel = 0
+    Frame.Parent = parent
+    
+    local FrameCorner = Instance.new("UICorner")
+    FrameCorner.CornerRadius = UDim.new(0, 6)
+    FrameCorner.Parent = Frame
+    
+    local NameLabel = Instance.new("TextLabel")
+    NameLabel.Size = UDim2.new(1, -20, 0, 20)
+    NameLabel.Position = UDim2.new(0, 12, 0, 8)
+    NameLabel.BackgroundTransparency = 1
+    NameLabel.Text = name
+    NameLabel.TextColor3 = Color3.fromRGB(220, 220, 230)
+    NameLabel.TextSize = 12
+    NameLabel.Font = Enum.Font.Gotham
+    NameLabel.TextXAlignment = Enum.TextXAlignment.Left
+    NameLabel.Parent = Frame
+    
+    local ValueLabel = Instance.new("TextLabel")
+    ValueLabel.Size = UDim2.new(1, -20, 0, 15)
+    ValueLabel.Position = UDim2.new(0, 12, 0, 28)
+    ValueLabel.BackgroundTransparency = 1
+    ValueLabel.Text = tostring(default)
+    ValueLabel.TextColor3 = Config.ThemeColor
+    ValueLabel.TextSize = 11
+    ValueLabel.Font = Enum.Font.GothamBold
+    ValueLabel.TextXAlignment = Enum.TextXAlignment.Left
+    ValueLabel.Parent = Frame
+    
+    local SliderBg = Instance.new("Frame")
+    SliderBg.Size = UDim2.new(1, -24, 0, 4)
+    SliderBg.Position = UDim2.new(0, 12, 0, 42)
+    SliderBg.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+    SliderBg.Parent = Frame
+    
+    local SliderBgCorner = Instance.new("UICorner")
+    SliderBgCorner.CornerRadius = UDim.new(1, 0)
+    SliderBgCorner.Parent = SliderBg
+    
+    local SliderFill = Instance.new("Frame")
+    SliderFill.Size = UDim2.new((default - min) / (max - min), 0, 1, 0)
+    SliderFill.BackgroundColor3 = Config.ThemeColor
+    SliderFill.Parent = SliderBg
+    
+    local SliderFillCorner = Instance.new("UICorner")
+    SliderFillCorner.CornerRadius = UDim.new(1, 0)
+    SliderFillCorner.Parent = SliderFill
+    
+    local dragging = false
+    
+    SliderBg.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+        end
+    end)
+    
+    UserInputService.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+    
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+            local relative = (input.Position.X - SliderBg.AbsolutePosition.X) / SliderBg.AbsoluteSize.X
+            relative = math.clamp(relative, 0, 1)
+            local value = math.floor(min + (max - min) * relative)
+            
+            SliderFill.Size = UDim2.new(relative, 0, 1, 0)
+            ValueLabel.Text = tostring(value)
+            callback(value)
+        end
+    end)
+end
+
+-- ============================================
+-- CREATE TABS
+-- ============================================
+
+local MainTab = CreateTab("Main")
+local VisualsTab = CreateTab("Visuals")
+local MiscTab = CreateTab("Misc")
+local SettingsTab = CreateTab("Settings")
+local BindsTab = CreateTab("Binds")
+
+-- ============================================
+-- MAIN TAB CONTENT
+-- ============================================
+
+CreateCircularToggle(MainTab, "Auto Steal (Best)", false, function(state)
+    Config.AutoSteal = state
+end)
+
+CreateCircularToggle(MainTab, "Boogie Float", false, function(state)
+    Config.BoogieFloat = state
+    if state and humanoid then
+        humanoid.PlatformStand = true
+    else
+        humanoid.PlatformStand = false
+    end
+end)
+
+CreateCircularToggle(MainTab, "Aimbot (Laser/Web)", false, function(state)
+    Config.Aimbot = state
+end)
+
+CreateCircularToggle(MainTab, "Speed Hack (Grapple)", false, function(state)
+    Config.SpeedHack = state
+    if state then
+        humanoid.WalkSpeed = Config.SpeedValue
+    else
+        humanoid.WalkSpeed = 16
+    end
+end)
+
+CreateCircularToggle(MainTab, "Floor Steal", false, function(state)
+    Config.FloorSteal = state
+end)
+
+-- Action Buttons
+CreateActionButton(MainTab, "Instant Cloner", function()
+    -- Clone character
+    if character then
+        local clone = character:Clone()
+        clone.Parent = workspace
+        task.delay(2, function()
+            if clone and clone.Parent then
+                clone:Destroy()
+            end
+        end)
+    end
+end)
+
+CreateActionButton(MainTab, "TP To Highest (Fixed)", function()
+    -- Find highest brainrot
+    local highest = nil
+    local highestY = -math.huge
+    
+    for _, obj in pairs(workspace:GetDescendants()) do
+        if obj:IsA("BasePart") and obj.Name:lower():find("brainrot") then
+            if obj.Position.Y > highestY then
+                highestY = obj.Position.Y
+                highest = obj
+            end
+        end
+    end
+    
+    if highest and hrp then
+        hrp.CFrame = CFrame.new(highest.Position + Vector3.new(0, 5, 0))
+    end
+end)
+
+-- ============================================
+-- VISUALS TAB
+-- ============================================
+
+CreateCircularToggle(VisualsTab, "Player ESP", false, function(state)
+    Config.PlayerESP = state
+end)
+
+CreateCircularToggle(VisualsTab, "Brainrot ESP", false, function(state)
+    Config.BrainrotESP = state
+end)
+
+CreateCircularToggle(VisualsTab, "Item ESP", false, function(state)
+    Config.ItemESP = state
+end)
+
+CreateCircularToggle(VisualsTab, "Chams", false, function(state)
+    Config.Chams = state
+end)
+
+CreateCircularToggle(VisualsTab, "Tracers", false, function(state)
+    Config.Tracers = state
+end)
+
+-- ============================================
+-- MISC TAB
+-- ============================================
+
+CreateCircularToggle(MiscTab, "Anti-Fling", false, function(state)
+    Config.AntiFling = state
+    if state then
+        pcall(function() hrp:SetNetworkOwner(player) end)
+    end
+end)
+
+CreateCircularToggle(MiscTab, "God Mode", false, function(state)
+    Config.GodMode = state
+    if state then
+        humanoid.MaxHealth = math.huge
+        humanoid.Health = math.huge
+    end
+end)
+
+CreateCircularToggle(MiscTab, "Anti-AFK", false, function(state)
+    Config.AntiAFK = state
+end)
+
+CreateCircularToggle(MiscTab, "NoClip", false, function(state)
+    Config.NoClip = state
+end)
+
+CreateCircularToggle(MiscTab, "Infinite Jump", false, function(state)
+    Config.InfiniteJump = state
+end)
+
+-- ============================================
+-- SETTINGS TAB
+-- ============================================
+
+CreateSlider(SettingsTab, "Speed Value", 16, 200, 60, function(value)
+    Config.SpeedValue = value
+    if Config.SpeedHack then
+        humanoid.WalkSpeed = value
+    end
+end)
+
+CreateSlider(SettingsTab, "Jump Value", 50, 300, 100, function(value)
+    Config.JumpValue = value
+    humanoid.JumpPower = value
+    humanoid.UseJumpPower = true
+end)
+
+CreateSlider(SettingsTab, "ESP Distance", 100, 1000, 500, function(value)
+    Config.ESPDistance = value
+end)
+
+-- ============================================
+-- BINDS TAB
+-- ============================================
+
+CreateCircularToggle(BindsTab, "Toggle Menu (RightShift)", true, function(state)
+    Config.ToggleKey = state and Enum.KeyCode.RightShift or Enum.KeyCode.Unknown
+end)
+
+-- ============================================
+-- MAIN LOOPS
+-- ============================================
+
+-- Anti-Fling Loop
+RunService.Heartbeat:Connect(function()
+    if not Config.AntiFling then return end
+    if not hrp or not hrp.Parent then return end
+    
+    pcall(function() hrp:SetNetworkOwner(player) end)
+    
+    local velocity = hrp.AssemblyLinearVelocity
+    if velocity.Magnitude > 60 and humanoid:GetState() ~= Enum.HumanoidStateType.Jumping then
+        hrp.AssemblyLinearVelocity = Vector3.new(0, math.clamp(velocity.Y, -50, 50), 0)
+        hrp.AssemblyAngularVelocity = Vector3.zero
+    end
+end)
+
+-- God Mode Loop
+RunService.Heartbeat:Connect(function()
+    if not Config.GodMode then return end
+    if not humanoid or not humanoid.Parent then return end
+    
+    if humanoid.Health < humanoid.MaxHealth then
+        humanoid.Health = humanoid.MaxHealth
+    end
+end)
+
+-- NoClip Loop
+RunService.Stepped:Connect(function()
+    if not Config.NoClip then return end
+    if not character or not character.Parent then return end
+    
+    for _, part in pairs(character:GetDescendants()) do
+        if part:IsA("BasePart") then
+            part.CanCollide = false
+        end
+    end
+end)
+
+-- Infinite Jump
+UserInputService.JumpRequest:Connect(function()
+    if Config.InfiniteJump and humanoid and humanoid.Parent then
+        humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+    end
+end)
+
+-- ============================================
+-- UI INTERACTION
+-- ============================================
+
+-- Draggable
+local dragging = false
+local dragInput, dragStart, startPos
+
+Header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+        
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+Header.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- Toggle UI
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode == Config.ToggleKey then
+        MainFrame.Visible = not MainFrame.Visible
+    end
+end)
+
+-- Initialize first tab
+for tabName, tabData in pairs(TabPages) do
+    tabData.Page.Visible = false
+    tabData.Button.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+end
+MainTab.Visible = true
+TabPages["Main"].Button.BackgroundColor3 = Config.ThemeColor
+TabPages["Main"].Button.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+-- Character reset
+player.CharacterAdded:Connect(function(newChar)
+    character = newChar
+    humanoid = newChar:WaitForChild("Humanoid")
+    hrp = newChar:WaitForChild("HumanoidRootPart")
+    
+    if Config.GodMode then
+        humanoid.MaxHealth = math.huge
+        humanoid.Health = math.huge
+    end
+    
+    if Config.SpeedHack then
+        humanoid.WalkSpeed = Config.SpeedValue
+    end
+    
+    if Config.AntiFling then
+        pcall(function() hrp:SetNetworkOwner(player) end)
+    end
+end)
+
+print("[IceHub Clone] Menu loaded!")
+print("Press RightShift to toggle menu")
